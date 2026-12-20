@@ -1,17 +1,13 @@
-import { Router } from 'express'
-import {
-    deleteCustomer,
-    getCustomerById,
-    getCustomers,
-    updateCustomer,
-} from '../controllers/customers'
-import auth from '../middlewares/auth'
+import { Router } from 'express';
+import { roleGuardMiddleware } from '../middlewares/auth';
+import { Role } from '../models/user'; // ← добавить импорт
+import { getCustomers, getCustomerById, updateCustomer, deleteCustomer } from '../controllers/customers';
 
-const customerRouter = Router()
+const customerRouter = Router();
 
-customerRouter.get('/', auth, getCustomers)
-customerRouter.get('/:id', auth, getCustomerById)
-customerRouter.patch('/:id', auth, updateCustomer)
-customerRouter.delete('/:id', auth, deleteCustomer)
+customerRouter.get('/', roleGuardMiddleware(Role.Admin), getCustomers);
+customerRouter.get('/:id', roleGuardMiddleware(Role.Admin), getCustomerById);
+customerRouter.patch('/:id', roleGuardMiddleware(Role.Admin), updateCustomer);
+customerRouter.delete('/:id', roleGuardMiddleware(Role.Admin), deleteCustomer);
 
-export default customerRouter
+export default customerRouter;

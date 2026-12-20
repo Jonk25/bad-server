@@ -22,3 +22,16 @@ export const REFRESH_TOKEN = {
         } as CookieOptions,
     },
 }
+export const CSRF = {
+  secret: process.env.CSRF_SECRET || 'csrf-secret-dev',
+  header: 'x-csrf-token',
+  cookie: {
+    name: '_csrf',
+    options: {
+      httpOnly: true,
+      sameSite: 'strict',
+      secure: false,
+      path: '/',
+    },
+  },
+};

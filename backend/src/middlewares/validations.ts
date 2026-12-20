@@ -1,135 +1,89 @@
-import { Joi, celebrate } from 'celebrate'
-import { Types } from 'mongoose'
+import { Joi, celebrate, Segments } from 'celebrate';
+import { Types } from 'mongoose';
 
-// eslint-disable-next-line no-useless-escape
-export const phoneRegExp = /^(\+\d+)?(?:\s|-?|\(?\d+\)?)+$/
+// Безопасное регулярное выражение: один класс символов, один квантификатор → линейное время
+export const phoneRegExp = /^\+?[\d\s()-]{6,20}$/;
 
 export enum PaymentType {
-    Card = 'card',
-    Online = 'online',
+  Card = 'card',
+  Online = 'online',
 }
 
-// валидация id
-export const validateOrderBody = celebrate({
-    body: Joi.object().keys({
-        items: Joi.array()
-            .items(
-                Joi.string().custom((value, helpers) => {
-                    if (Types.ObjectId.isValid(value)) {
-                        return value
-                    }
-                    return helpers.message({ custom: 'Невалидный id' })
-                })
-            )
-            .messages({
-                'array.empty': 'Не указаны товары',
-            }),
-        payment: Joi.string()
-            .valid(...Object.values(PaymentType))
-            .required()
-            .messages({
-                'string.valid':
-                    'Указано не валидное значение для способа оплаты, возможные значения - "card", "online"',
-                'string.empty': 'Не указан способ оплаты',
-            }),
-        email: Joi.string().email().required().messages({
-            'string.empty': 'Не указан email',
-        }),
-        phone: Joi.string().required().pattern(phoneRegExp).messages({
-            'string.empty': 'Не указан телефон',
-        }),
-        address: Joi.string().required().messages({
-            'string.empty': 'Не указан адрес',
-        }),
-        total: Joi.number().required().messages({
-            'string.empty': 'Не указана сумма заказа',
-        }),
-        comment: Joi.string().optional().allow(''),
-    }),
-})
+const objectId = Joi.string().custom((value, helpers) => {
+  if (Types.ObjectId.isValid(value)) return value;
+  return helpers.message({ custom: 'Невалидный id' });
+});
 
-// валидация товара.
-// name и link - обязательные поля, name - от 2 до 30 символов, link - валидный url
-export const validateProductBody = celebrate({
-    body: Joi.object().keys({
-        title: Joi.string().required().min(2).max(30).messages({
-            'string.min': 'Минимальная длина поля "name" - 2',
-            'string.max': 'Максимальная длина поля "name" - 30',
-            'string.empty': 'Поле "title" должно быть заполнено',
-        }),
-        image: Joi.object().keys({
-            fileName: Joi.string().required(),
-            originalName: Joi.string().required(),
-        }),
-        category: Joi.string().required().messages({
-            'string.empty': 'Поле "category" должно быть заполнено',
-        }),
-        description: Joi.string().required().messages({
-            'string.empty': 'Поле "description" должно быть заполнено',
-        }),
-        price: Joi.number().allow(null),
+const email = Joi.string().trim().max(254).email().message('Поле "email" должно быть валидным email-адресом');
+const name = Joi.string().trim().min(2).max(30).messages({
+  'string.min': 'Минимальная длина поля "name" - 2',
+  'string.max': 'Максимальная длина поля "name" - 30',
+});
+const phone = Joi.string().trim().max(20).pattern(phoneRegExp).messages({
+  'string.pattern.base': 'Указан некорректный телефон',
+});
+
+export const validateOrderBody = celebrate({
+  [Segments.BODY]: Joi.object().keys({
+    items: Joi.array().items(objectId).min(1).max(50).required().messages({
+      'array.min': 'Не указаны товары',
     }),
-})
+    payment: Joi.string().valid(...Object.values(PaymentType)).required().messages({
+      'any.only': 'Указано не валидное значение для способа оплаты, возможные значения - "card", "online"',
+    }),
+    email: email.required().messages({ 'string.empty': 'Не указан email' }),
+    phone: phone.required().messages({ 'string.empty': 'Не указан телефон' }),
+    address: Joi.string().trim().max(500).required().messages({ 'string.empty': 'Не указан адрес' }),
+    total: Joi.number().min(0).max(100000000).required(),
+    comment: Joi.string().max(1000).optional().allow(''),
+  }),
+});
+
+export const validateProductBody = celebrate({
+  [Segments.BODY]: Joi.object().keys({
+    title: Joi.string().trim().required().min(2).max(30).messages({
+      'string.min': 'Минимальная длина поля "title" - 2',
+      'string.max': 'Максимальная длина поля "title" - 30',
+      'string.empty': 'Поле "title" должно быть заполнено',
+    }),
+    image: Joi.object().keys({
+      fileName: Joi.string().max(200).required(),
+      originalName: Joi.string().max(100).required(),
+    }),
+    category: Joi.string().trim().max(50).required().messages({ 'string.empty': 'Поле "category" должно быть заполнено' }),
+    description: Joi.string().trim().max(2000).required().messages({ 'string.empty': 'Поле "description" должно быть заполнено' }),
+    price: Joi.number().min(0).max(100000000).allow(null),
+  }),
+});
 
 export const validateProductUpdateBody = celebrate({
-    body: Joi.object().keys({
-        title: Joi.string().min(2).max(30).messages({
-            'string.min': 'Минимальная длина поля "name" - 2',
-            'string.max': 'Максимальная длина поля "name" - 30',
-        }),
-        image: Joi.object().keys({
-            fileName: Joi.string().required(),
-            originalName: Joi.string().required(),
-        }),
-        category: Joi.string(),
-        description: Joi.string(),
-        price: Joi.number().allow(null),
+  [Segments.BODY]: Joi.object().keys({
+    title: Joi.string().trim().min(2).max(30),
+    image: Joi.object().keys({
+      fileName: Joi.string().max(200).required(),
+      originalName: Joi.string().max(100).required(),
     }),
-})
+    category: Joi.string().trim().max(50),
+    description: Joi.string().trim().max(2000),
+    price: Joi.number().min(0).max(100000000).allow(null),
+  }),
+});
 
 export const validateObjId = celebrate({
-    params: Joi.object().keys({
-        productId: Joi.string()
-            .required()
-            .custom((value, helpers) => {
-                if (Types.ObjectId.isValid(value)) {
-                    return value
-                }
-                return helpers.message({ any: 'Невалидный id' })
-            }),
-    }),
-})
+  [Segments.PARAMS]: Joi.object().keys({ productId: objectId.required() }),
+});
 
 export const validateUserBody = celebrate({
-    body: Joi.object().keys({
-        name: Joi.string().min(2).max(30).messages({
-            'string.min': 'Минимальная длина поля "name" - 2',
-            'string.max': 'Максимальная длина поля "name" - 30',
-        }),
-        password: Joi.string().min(6).required().messages({
-            'string.empty': 'Поле "password" должно быть заполнено',
-        }),
-        email: Joi.string()
-            .required()
-            .email()
-            .message('Поле "email" должно быть валидным email-адресом')
-            .messages({
-                'string.empty': 'Поле "email" должно быть заполнено',
-            }),
-    }),
-})
+  [Segments.BODY]: Joi.object().keys({
+    name,
+    password: Joi.string().min(6).max(100).required().messages({ 'string.empty': 'Поле "password" должно быть заполнено' }),
+    email: email.required().messages({ 'string.empty': 'Поле "email" должно быть заполнено' }),
+  }),
+});
 
 export const validateAuthentication = celebrate({
-    body: Joi.object().keys({
-        email: Joi.string()
-            .required()
-            .email()
-            .message('Поле "email" должно быть валидным email-адресом')
-            .messages({
-                'string.required': 'Поле "email" должно быть заполнено',
-            }),
-        password: Joi.string().required().messages({
-            'string.empty': 'Поле "password" должно быть заполнено',
-        }),
-    }),
-})
+  [Segments.BODY]: Joi.object().keys({
+    email: email.required().messages({ 'any.required': 'Поле "email" должно быть заполнено' }),
+    password: Joi.string().max(100).required().messages({ 'string.empty': 'Поле "password" должно быть заполнено' }),
+  }),
+});

@@ -13,7 +13,7 @@ export const getCustomers = async (req: Request, res: Response, next: NextFuncti
       totalAmountFrom, totalAmountTo, orderCountFrom, orderCountTo, search,
     } = req.query;
 
-    const safeLimit = Math.min(Math.max(Number(limit) || 10, 1), 100);
+    const safeLimit = Math.min(Math.max(Number(limit) || 10, 1), 10);
     const safePage = Math.max(Number(page) || 1, 1);
 
     const filters: Record<string, any> = {}

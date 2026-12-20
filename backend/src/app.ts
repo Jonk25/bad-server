@@ -37,7 +37,7 @@ app.use(urlencoded({ extended: true, limit: '100kb', parameterLimit: 50 }));
 // Rate limit (тест №19)
 app.use(rateLimit({
   windowMs: 60 * 1000,
-  limit: 100,
+  limit: 20,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   message: { message: 'Слишком много запросов' },

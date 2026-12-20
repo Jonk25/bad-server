@@ -2,6 +2,7 @@ import { NextFunction, Request, Response } from 'express';
 import { Error as MongooseError } from 'mongoose';
 import validator from 'validator';
 import BadRequestError from '../errors/bad-request-error';
+import ForbiddenError from '../errors/forbidden-error';
 import NotFoundError from '../errors/not-found-error';
 import Order, { IOrder } from '../models/order';
 import Product, { IProduct } from '../models/product';
@@ -11,6 +12,7 @@ const ALLOWED_STATUS = ['new', 'delivering', 'completed', 'cancelled'];
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export const getOrders = async (req: Request, res: Response, next: NextFunction) => {
+ 
   try {
     const {
       page = 1, limit = 10, sortField = 'createdAt', sortOrder = 'desc',
@@ -18,7 +20,7 @@ export const getOrders = async (req: Request, res: Response, next: NextFunction)
     } = req.query;
 
     // Нормализация лимитов (тест №5)
-    const safeLimit = Math.min(Math.max(Number(limit) || 10, 1), 100);
+    const safeLimit = Math.min(Math.max(Number(limit) || 10, 1), 10);
     const safePage = Math.max(Number(page) || 1, 1);
 
     const filters: Record<string, any> = {}

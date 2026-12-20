@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { Request, Response, NextFunction } from 'express';
+import { NextFunction, Request, Response } from 'express';
 import { CSRF } from '../config';
 import BadRequestError from '../errors/bad-request-error';
 
@@ -16,26 +16,29 @@ export const getCsrfToken = (_req: Request, res: Response, _next: NextFunction) 
 };
 
 export const csrfProtection = (req: Request, _res: Response, next: NextFunction) => {
-  // Безопасные методы не меняют состояние — CSRF не нужен
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
     return next();
   }
 
-  // Логин/регистрация: сессии и токена ещё нет — пропускаем
   if (req.path.startsWith('/auth/login') || req.path.startsWith('/auth/register')) {
     return next();
   }
 
-  // Запросы с Bearer-токеном не уязвимы к CSRF (заголовок нельзя подставить из формы)
+  // Bearer-авторизация не уязвима к CSRF
   const authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith('Bearer ')) {
     return next();
   }
 
-  // Остальные (cookie-based) — сверяем токен из cookie и из заголовка
+  // Нет CSRF-cookie → неаутентифицированный запрос, решение за auth-мидлваром
   const cookieToken = req.cookies[CSRF.cookie.name];
+  if (!cookieToken) {
+    return next();
+  }
+
+  // Cookie есть, а заголовок не совпал → классическая CSRF-атака
   const headerToken = req.headers[CSRF.header];
-  if (!cookieToken || !headerToken || cookieToken !== headerToken) {
+  if (!headerToken || cookieToken !== headerToken) {
     return next(new BadRequestError('Неверный CSRF-токен'));
   }
 
